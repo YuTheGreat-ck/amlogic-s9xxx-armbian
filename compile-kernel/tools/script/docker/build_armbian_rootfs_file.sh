@@ -202,7 +202,7 @@ EOF
             down_script="https://raw.githubusercontent.com/ophub/amlogic-s9xxx-armbian/refs/heads/main/build-armbian/armbian-files/common-files/usr/sbin/armbian-kernel"
             add_script="usr/sbin/armbian-kernel"
             sudo mkdir -p usr/sbin/
-            sudo wget -q --show-progress --no-check-certificate -O ${add_script} ${down_script}
+            sudo cp -af "${GITHUB_WORKSPACE:-$PWD}/build-armbian/armbian-files/common-files/usr/sbin/armbian-kernel" ${add_script} 2>/dev/null || sudo wget -q --show-progress --no-check-certificate --tries=5 --waitretry=5 --timeout=30 -O ${add_script} ${down_script}
             [[ "${?}" == "0" ]] && {
                 sudo chmod +x ${add_script}
                 sudo chown root:root ${add_script}
