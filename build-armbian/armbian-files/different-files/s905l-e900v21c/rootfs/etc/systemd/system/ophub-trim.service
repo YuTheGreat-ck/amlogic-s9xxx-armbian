@@ -1,0 +1,13 @@
+[Unit]
+Description=One-time ophub image trim (S905L-E900V21C)
+ConditionPathExists=!/etc/.ophub_trimmed
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ophub-trim.sh
+RemainAfterExit=yes
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

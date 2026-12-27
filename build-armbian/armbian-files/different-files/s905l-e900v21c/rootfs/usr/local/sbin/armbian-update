@@ -1,0 +1,40 @@
+#!/bin/bash
+[ "$(id -u)" -eq 0 ] || { echo "请用 root 或 sudo 运行 armbian-update"; exit 1; }
+if [ -f /etc/allow-kernel-update ]; then
+    rm -f /etc/allow-kernel-update
+elif [ -t 0 ]; then
+    echo "=========================================================="
+    echo " 内核升级需要明确授权 (kernel pinned)"
+    echo "   1) 授权升级"
+    echo "   2) 拒绝 (默认)"
+    echo "=========================================================="
+    printf "请选择 [1/2]: "
+    read -r ans
+    case "$ans" in
+        1) : ;;
+        *) echo "已拒绝，取消内核升级。"; exit 1 ;;
+    esac
+else
+    echo "非交互环境且未预授权，拒绝内核升级。"
+    echo "(自动化请先执行: touch /etc/allow-kernel-update)"
+    exit 1
+fi
+
+# refresh apt lists (best effort) so deps like libc6-dev can be resolved
+apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=1 update >/dev/null 2>&1 || true
+
+# release hold so armbian-update can install/remove kernel packages
+KPKGS="$(dpkg-query -W -f='${Package}\n' 'linux-image*' 'linux-dtb*' 'linux-headers*' 'linux-libc-dev' 2>/dev/null | tr '\n' ' ')"
+[ -n "$KPKGS" ] && apt-mark unhold $KPKGS
+
+/usr/sbin/armbian-update "$@"; rc=$?
+
+# always re-lock, even if update failed
+KPKGS="$(dpkg-query -W -f='${Package}\n' 'linux-image*' 'linux-dtb*' 'linux-headers*' 'linux-libc-dev' 2>/dev/null | tr '\n' ' ')"
+[ -n "$KPKGS" ] && apt-mark hold $KPKGS
+
+if [ "$rc" -eq 0 ]; then
+    echo "内核升级完成，自动重裁 dtb ..."
+    /usr/local/sbin/ophub-retrim.sh
+fi
+exit "$rc"
