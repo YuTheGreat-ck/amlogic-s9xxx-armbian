@@ -5,6 +5,7 @@ After=local-fs.target
 
 [Service]
 Type=oneshot
+EnvironmentFile=-/etc/default/ophub-trim
 ExecStart=/usr/local/sbin/ophub-trim.sh
 RemainAfterExit=yes
 TimeoutStartSec=0

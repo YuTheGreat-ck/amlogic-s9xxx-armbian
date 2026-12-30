@@ -7,6 +7,7 @@ echo "[$(date)] trim start"
 [ -f /etc/.ophub_trimmed ] && { echo "already done"; exit 0; }
 
 export DEBIAN_FRONTEND=noninteractive
+[ -r /etc/default/ophub-trim ] && . /etc/default/ophub-trim
 ENABLE_MODULE_SLIM="${ENABLE_MODULE_SLIM:-no}"
 
 purge_installed() {
@@ -66,7 +67,7 @@ find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' ! -name 'C*
 KEEPDTB=/boot/dtb/amlogic/meson-gxl-s905l-venz-v10.dtb
 [ -f "$KEEPDTB" ] && find /boot/dtb/amlogic -maxdepth 1 -name '*.dtb' ! -name 'meson-gxl-s905l-venz-v10.dtb' -delete 2>/dev/null
 
-# 11 optional kernel-module slim (default off)
+# 11 optional kernel-module slim (default off, enable via /etc/default/ophub-trim)
 if [ "$ENABLE_MODULE_SLIM" = "yes" ]; then
     K="/lib/modules/$(uname -r)/kernel"
     for d in drivers/net/wireless drivers/bluetooth drivers/staging drivers/media drivers/infiniband sound; do
@@ -75,14 +76,14 @@ if [ "$ENABLE_MODULE_SLIM" = "yes" ]; then
     depmod -a 2>/dev/null
 fi
 
-# 11b regenerate initramfs after firmware/module removal
+# 12 regenerate initramfs after firmware/module removal
 update-initramfs -u >/dev/null 2>&1 || true
 
-# 12 lock kernel: hold kernel packages so apt never upgrades them
+# 13 lock kernel: hold kernel packages so apt never upgrades them
 KPKGS="$(dpkg-query -W -f='${Package}\n' 'linux-image*' 'linux-dtb*' 'linux-headers*' 'linux-libc-dev' 2>/dev/null | tr '\n' ' ')"
 [ -n "$KPKGS" ] && apt-mark hold $KPKGS
 
-# 13 enforce hostname
+# 14 enforce hostname
 hostnamectl set-hostname E900V21C 2>/dev/null || printf 'E900V21C\n' >/etc/hostname
 
 touch /etc/.ophub_trimmed

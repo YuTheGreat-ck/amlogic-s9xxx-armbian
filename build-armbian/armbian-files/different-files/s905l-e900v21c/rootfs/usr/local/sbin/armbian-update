@@ -27,7 +27,15 @@ apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::R
 KPKGS="$(dpkg-query -W -f='${Package}\n' 'linux-image*' 'linux-dtb*' 'linux-headers*' 'linux-libc-dev' 2>/dev/null | tr '\n' ' ')"
 [ -n "$KPKGS" ] && apt-mark unhold $KPKGS
 
+BEFORE_MODULES="$(mktemp)"
+AFTER_MODULES="$(mktemp)"
+ls -1 /lib/modules 2>/dev/null | sort > "$BEFORE_MODULES"
+
 /usr/sbin/armbian-update "$@"; rc=$?
+
+ls -1 /lib/modules 2>/dev/null | sort > "$AFTER_MODULES"
+NEW_KVER="$(comm -13 "$BEFORE_MODULES" "$AFTER_MODULES" | head -n1)"
+rm -f "$BEFORE_MODULES" "$AFTER_MODULES"
 
 # always re-lock, even if update failed
 KPKGS="$(dpkg-query -W -f='${Package}\n' 'linux-image*' 'linux-dtb*' 'linux-headers*' 'linux-libc-dev' 2>/dev/null | tr '\n' ' ')"
@@ -35,6 +43,6 @@ KPKGS="$(dpkg-query -W -f='${Package}\n' 'linux-image*' 'linux-dtb*' 'linux-head
 
 if [ "$rc" -eq 0 ]; then
     echo "内核升级完成，自动重裁 dtb ..."
-    /usr/local/sbin/ophub-retrim.sh
+    /usr/local/sbin/ophub-retrim.sh "${NEW_KVER:-$(uname -r)}"
 fi
 exit "$rc"
